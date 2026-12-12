@@ -132,7 +132,7 @@ stylelint:
     # the CDN-hosted optional libraries (codemirror/select2/tabby/popperjs/
     # tippyjs) that would otherwise stall webform admin pages in the test
     # browser. No separate `drush config:set` step is required.
-    - php $CI_PROJECT_DIR/vendor/bin/dr ex:install webnewsletter -n
+    - php $CI_PROJECT_DIR/vendor/bin/dr ex:install webnewsletter --yes
     - php $CI_PROJECT_DIR/vendor/bin/dr cache:rebuild
     # `dr install` builds a SQLite site: Apache must own its database file.
     - chown -R www-data:www-data $CI_PROJECT_DIR/$_WEB_ROOT/sites
