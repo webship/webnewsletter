@@ -120,20 +120,22 @@ stylelint:
     # ── Database ────────────────────────────────────────────────────────────
     - export SIMPLETEST_DB=mysql://$MYSQL_USER:$MYSQL_PASSWORD@database/$MYSQL_DATABASE
     # ── Drupal site install ─────────────────────────────────────────────────
-    - $CI_PROJECT_DIR/vendor/bin/drush --root=$CI_PROJECT_DIR/$_WEB_ROOT site:install standard
-        --db-url=$SIMPLETEST_DB
-        --account-name=webmaster
-        --account-pass=dD.123123ddd
-        --site-name="Web Newsletter Test"
-        -y
+    # Drush 15 gives its commands to Drupal's `dr`; take it whatever Drush the build resolved.
+    - composer --working-dir=$CI_PROJECT_DIR require --dev --update-with-all-dependencies --no-interaction --no-progress "drush/drush:^15@RC"
+    # `dr install` prints the password of the first account: keep it out of the log.
+    - set -o pipefail && php $CI_PROJECT_DIR/vendor/bin/dr install standard --site-name="Web Newsletter Test" --password=dD.123123ddd -n | grep -v "^Password:"
+    # `dr install` names the first account admin; give it the suite's name.
+    - php $CI_PROJECT_DIR/vendor/bin/dr php:eval '$u = \Drupal\user\Entity\User::load(1); $u->setUsername("webmaster"); $u->save();'
     # ── Module install ──────────────────────────────────────────────────────
     # Enabling webnewsletter triggers its install hook, which applies the
     # `recipes/default` recipe — that recipe installs webform and excludes
     # the CDN-hosted optional libraries (codemirror/select2/tabby/popperjs/
     # tippyjs) that would otherwise stall webform admin pages in the test
     # browser. No separate `drush config:set` step is required.
-    - $CI_PROJECT_DIR/vendor/bin/drush --root=$CI_PROJECT_DIR/$_WEB_ROOT en webnewsletter -y
-    - $CI_PROJECT_DIR/vendor/bin/drush --root=$CI_PROJECT_DIR/$_WEB_ROOT cache:rebuild
+    - php $CI_PROJECT_DIR/vendor/bin/dr ex:install webnewsletter -n
+    - php $CI_PROJECT_DIR/vendor/bin/dr cache:rebuild
+    # `dr install` builds a SQLite site: Apache must own its database file.
+    - chown -R www-data:www-data $CI_PROJECT_DIR/$_WEB_ROOT/sites
     # ── Node.js 24 ──────────────────────────────────────────────────────────
     - curl -fsSL https://deb.nodesource.com/setup_24.x | bash -
     - apt-get install -y nodejs
@@ -166,3 +168,9 @@ webship-js-test:
     reports:
       junit: tests/reports/junit.xml
   allow_failure: false
+
+# Up to Drupal 11.4 the CI templates kept deprecations from failing a test; from
+# 11.5 they fail it. Keep the earlier behaviour.
+phpunit:
+  variables:
+    _PHPUNIT_EXTRA: "--suppress-deprecations"
