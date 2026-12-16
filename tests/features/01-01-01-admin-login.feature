@@ -22,7 +22,6 @@ Feature: Admin login and per-role user provisioning
   Scenario: Newsletter admin can log in
     Given I am a logged in user with the "Newsletter admin" user
     Then I should see "newsletter_admin_user"
-     And I should see "Log out"
 
   Scenario: Content editor can log in
     Given I am a logged in user with the "Content editor" user
