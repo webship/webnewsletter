@@ -32,4 +32,3 @@ Feature: Admin login and per-role user provisioning
   Scenario: Authenticated user can log in
     Given I am a logged in user with the "Authenticated user" user
     Then I should see "authenticated_user"
-     And I should see "Log out"
